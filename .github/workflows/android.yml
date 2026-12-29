@@ -1,37 +1,31 @@
-name: Android APK Build
-
+name: McAstra APK
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          name: McAstra_V3_source.zip
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          gradle-version: '8.13'
+      - name: Proje klasörünü bul
+        run: |
+          if [ -z "$(find . -name settings.gradle.kts)" ]; then
+            z=$(find . -name '*.zip' | sort | tail -1)
+            unzip -q "$z" -d src
+          fi
+          f=$(find . -name settings.gradle.kts | head -1)
+          test -n "$f" || { echo "Proje bulunamadı"; ls -R; exit 1; }
+          echo "DIR=$(dirname "$f")" >> "$GITHUB_ENV"
+      - name: APK derle
+        run: gradle -p "$DIR" assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: McAstra-debug-apk
+          path: ${{ env.DIR }}/app/build/outputs/apk/debug/app-debug.apk
